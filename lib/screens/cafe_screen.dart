@@ -8,14 +8,17 @@ import 'package:semana2/widgets/tarjeta_cafe.dart';
 import '../utils/cafe_helpers.dart';
 
 class CafeScreen extends StatefulWidget {
-  const CafeScreen({super.key});
+  /// Se puede pasar un servicio falso en las pruebas.
+  final CafeService? servicio;
+
+  const CafeScreen({super.key, this.servicio});
 
   @override
   State<CafeScreen> createState() => _CafeScreenState();
 }
 
 class _CafeScreenState extends State<CafeScreen> {
-  final CafeService _cafeService = CafeService();
+  late final CafeService _cafeService = widget.servicio ?? CafeService();
 
   bool _cargando = true;
   String? _error;
@@ -23,6 +26,7 @@ class _CafeScreenState extends State<CafeScreen> {
 
   // filtros
   bool _soloWifi = false;
+  bool _soloMejores = false;
   int _visitas = 0;
 
   @override
@@ -56,8 +60,11 @@ class _CafeScreenState extends State<CafeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visibles = _cafes.where((c) => !_soloWifi || c.tieneWifi).toList();
-    final (promedio, conWifi) = resumen(_cafes);
+    // Los dos filtros se combinan: una cafetería debe cumplir ambos.
+    final visibles = _cafes
+        .where((c) => !_soloWifi || c.tieneWifi)
+        .where((c) => !_soloMejores || c.mejorCalificada)
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -74,26 +81,25 @@ class _CafeScreenState extends State<CafeScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (!_cargando && _error == null)
-            CabeceraResumen(
-              total: _cafes.length,
-              promedio: promedio,
-              conWifi: conWifi,
-              soloWifi: _soloWifi,
-              onToogleWifi: (val) => setState(() {
-                _soloWifi = val;
-              }),
-            ),
-          Expanded(child: _construirCuerpo(visibles)),
-        ],
-      ),
+      body: _construirCuerpo(visibles),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _cargarCafes,
         label: Text('Recargar API'),
         icon: Icon(Icons.refresh),
       ),
+    );
+  }
+
+  Widget _construirCabecera() {
+    final (promedio, conWifi) = resumen(_cafes);
+    return CabeceraResumen(
+      total: _cafes.length,
+      promedio: promedio,
+      conWifi: conWifi,
+      soloWifi: _soloWifi,
+      onToogleWifi: (val) => setState(() => _soloWifi = val),
+      soloMejores: _soloMejores,
+      onToogleMejores: (val) => setState(() => _soloMejores = val),
     );
   }
 
@@ -104,23 +110,44 @@ class _CafeScreenState extends State<CafeScreen> {
     }
     // Estado 2: Error
     if (_error != null) {
-      return EstadoError(mensaje: _error!, onReintentar: _cargarCafes);
-    }
-    // Estado 3: Vacio
-    if (visibles.isEmpty) {
-      return EstadoVacio(
-        onAccion: () => setState(() {
-          _soloWifi = false;
-        }),
+      return EstadoError(
+        mensaje: _error!.replaceFirst('Exception: ', ''),
+        onReintentar: _cargarCafes,
       );
     }
-    // Estado 4: los datos
+    // Estado 3: Vacio (la cabecera sigue visible para poder cambiar filtros)
+    if (visibles.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _cargarCafes,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 96),
+          children: [
+            if (_cafeService.usandoRespaldo) const AvisoRespaldo(),
+            _construirCabecera(),
+            EstadoVacio(
+              etiquetaAccion: 'Quitar filtros',
+              onAccion: () => setState(() {
+                _soloWifi = false;
+                _soloMejores = false;
+              }),
+            ),
+          ],
+        ),
+      );
+    }
+    // Estado 4: los datos. La cabecera es el primer elemento de la lista
+    // para que todo haga scroll junto (sin desborde con letra grande).
+    final respaldo = _cafeService.usandoRespaldo;
+    final extra = respaldo ? 2 : 1;
     return RefreshIndicator(
       onRefresh: _cargarCafes,
       child: ListView.builder(
-        itemCount: visibles.length,
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: visibles.length + extra,
         itemBuilder: (context, index) {
-          final cafe = visibles[index];
+          if (respaldo && index == 0) return const AvisoRespaldo();
+          if (index == extra - 1) return _construirCabecera();
+          final cafe = visibles[index - extra];
           return TarjetaCafe(
             cafe: cafe,
             alVisitar: () {

@@ -42,7 +42,33 @@ class TarjetaCafe extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
+            // Dato nuevo del JSON: los ingredientes ("ingredients").
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2, right: 4),
+                  child: Icon(
+                    Icons.eco_outlined,
+                    size: 14,
+                    color: Colors.brown,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    cafe.resumenIngredients,
+                    style: const TextStyle(fontStyle: FontStyle.italic),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            // Wrap en lugar de Row: si con letra grande no cabe todo en
+            // una línea, baja a la siguiente en vez de desbordarse.
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   cafe.precio.usd,
@@ -51,27 +77,18 @@ class TarjetaCafe extends StatelessWidget {
                     color: Colors.green,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text('• ${etiqueta(cafe.calificacion)}'),
-                if (cafe.tieneWifi) ...[
-                  const SizedBox(width: 6),
+                Text(
+                  '⭐ ${cafe.calificacion.toStringAsFixed(1)}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text(etiqueta(cafe.calificacion)),
+                if (cafe.tieneWifi)
                   const Icon(Icons.wifi, size: 14, color: Colors.blue),
-                ],
               ],
             ),
           ],
         ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '⭐ ${cafe.calificacion.toStringAsFixed(1)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            const Icon(Icons.touch_app, size: 16, color: Colors.grey),
-          ],
-        ),
+        trailing: const Icon(Icons.touch_app, size: 16, color: Colors.grey),
         onTap: alVisitar,
       ),
     );

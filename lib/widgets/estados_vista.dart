@@ -9,13 +9,20 @@ class EstadoCargando extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text(mensaje, style: TextStyle(fontSize: 16, color: Colors.grey)),
-        ],
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text(
+              mensaje,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: Colors.grey),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -35,7 +42,7 @@ class EstadoError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -43,7 +50,8 @@ class EstadoError extends StatelessWidget {
             Icon(Icons.cloud_off, size: 70, color: Colors.redAccent),
             SizedBox(height: 16),
             Text(
-              '¡Ups! No pudimos obtenes los cafes',
+              '¡Ups! No pudimos obtener los cafes',
+              textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 8),
@@ -76,22 +84,58 @@ class EstadoVacio extends StatelessWidget {
 
   const EstadoVacio({
     super.key,
-    this.mensaje = 'No hay cafeterías que coincidan con el filtro.',
+    this.mensaje = 'No hay cafeterías que cumplan los filtros.',
     required this.onAccion,
     this.etiquetaAccion = 'Quitar filtro de Wi-Fi',
   });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return Padding(
+      padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(Icons.search_off, size: 64, color: Colors.orange),
           const SizedBox(height: 12),
-          Text(mensaje, style: const TextStyle(fontSize: 16)),
+          Text(
+            mensaje,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16),
+          ),
           const SizedBox(height: 8),
           TextButton(onPressed: onAccion, child: Text(etiquetaAccion)),
+        ],
+      ),
+    );
+  }
+}
+
+// Aviso: el servidor falló y se están mostrando datos de respaldo
+class AvisoRespaldo extends StatelessWidget {
+  const AvisoRespaldo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colores = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colores.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.cloud_off, color: colores.onErrorContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'El servidor no responde. Mostrando datos de respaldo.',
+              style: TextStyle(color: colores.onErrorContainer),
+            ),
+          ),
         ],
       ),
     );

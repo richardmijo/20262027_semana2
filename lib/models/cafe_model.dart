@@ -47,6 +47,9 @@ class CafeModel {
     );
   }
 
+  /// Cafeterías con calificación de 4,5 o más.
+  bool get mejorCalificada => calificacion >= 4.5;
+
   String get resumenIngredients =>
       ingredientes.isEmpty ? 'Cafe de altura' : ingredientes.join(', ');
 }

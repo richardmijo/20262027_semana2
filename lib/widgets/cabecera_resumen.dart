@@ -6,6 +6,8 @@ class CabeceraResumen extends StatelessWidget {
   final int conWifi;
   final bool soloWifi;
   final ValueChanged<bool> onToogleWifi;
+  final bool soloMejores;
+  final ValueChanged<bool> onToogleMejores;
 
   const CabeceraResumen({
     super.key,
@@ -14,54 +16,70 @@ class CabeceraResumen extends StatelessWidget {
     required this.conWifi,
     required this.soloWifi,
     required this.onToogleWifi,
+    required this.soloMejores,
+    required this.onToogleMejores,
   });
 
   @override
   Widget build(BuildContext context) {
     final colores = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: EdgeInsets.all(16.0),
-      margin: EdgeInsets.only(bottom: 16.0),
-      decoration: BoxDecoration(
+    // Material (y no Container con color) para que los SwitchListTile
+    // pinten bien su efecto al tocarlos.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+      child: Material(
         color: colores.primaryContainer,
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.coffee_rounded,
-                size: 36,
-                color: colores.onPrimaryContainer,
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '$total Cafeterias disponibles',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              Row(
+                children: [
+                  Icon(
+                    Icons.coffee_rounded,
+                    size: 36,
                     color: colores.onPrimaryContainer,
-                    fontWeight: FontWeight.bold,
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '$total Cafeterias disponibles',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: colores.onPrimaryContainer,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Calificacion promedio ${promedio.toStringAsFixed(1)} - $conWifi con Wi-Fi',
+              ),
+              const Divider(height: 20),
+              // SwitchListTile hace que el texto ocupe el espacio libre y
+              // salte de línea si no cabe (evita la franja amarilla).
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.wifi),
+                title: const Text('Solo con Wi-Fi'),
+                value: soloWifi,
+                onChanged: onToogleWifi,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.star_rounded),
+                title: const Text('Mejor calificadas'),
+                subtitle: const Text('4,5 o más'),
+                value: soloMejores,
+                onChanged: onToogleMejores,
               ),
             ],
           ),
-          SizedBox(height: 16),
-          Text(
-            'Calificacion promedio ${promedio.toStringAsFixed(1)} - $conWifi con Wi-Fi',
-          ),
-          Divider(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Filtrar solo con Wi-Fi'),
-              Switch(value: soloWifi, onChanged: onToogleWifi),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
