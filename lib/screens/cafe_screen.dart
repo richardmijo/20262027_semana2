@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:semana2/models/cafe_model.dart';
 import 'package:semana2/services/cafe_service.dart';
-import 'package:semana2/widgets/cabecera_resumen.dart';
+import 'package:semana2/widgets/contador_visitas.dart';
 import 'package:semana2/widgets/estados_vista.dart';
-import 'package:semana2/widgets/tarjeta_cafe.dart';
+import 'package:semana2/widgets/lista_cafes.dart';
 
-import '../utils/cafe_helpers.dart';
-
+/// Pantalla de cafés conectada a la API.
+///
+/// Sigue siendo Stateful por dos motivos:
+/// 1. Es dueña de los recursos: el servicio (Dio) y el contador de visitas,
+///    que se crean aquí y se liberan en dispose.
+/// 2. Guarda el estado de la carga (_cargando, _error, _cafes), que decide
+///    qué cuerpo mostrar y que también usa el botón "Recargar API".
+/// Los filtros bajaron a ListaCafes y el número de visitas solo reconstruye
+/// ContadorVisitas.
 class CafeScreen extends StatefulWidget {
   /// Se puede pasar un servicio falso en las pruebas.
   final CafeService? servicio;
@@ -20,19 +27,26 @@ class CafeScreen extends StatefulWidget {
 class _CafeScreenState extends State<CafeScreen> {
   late final CafeService _cafeService = widget.servicio ?? CafeService();
 
+  /// Lo comparten las tarjetas (lo cambian) y el AppBar (lo muestra).
+  final ValueNotifier<int> _visitas = ValueNotifier<int>(0);
+
   bool _cargando = true;
   String? _error;
-  List<CafeModel> _cafes = [];
-
-  // filtros
-  bool _soloWifi = false;
-  bool _soloMejores = false;
-  int _visitas = 0;
+  List<CafeModel> _cafes = const [];
+  bool _usandoRespaldo = false;
 
   @override
   void initState() {
     super.initState();
     _cargarCafes();
+  }
+
+  @override
+  void dispose() {
+    _visitas.dispose();
+    // Solo cerramos el servicio si lo creamos nosotros (no el de las pruebas).
+    if (widget.servicio == null) _cafeService.cerrar();
+    super.dispose();
   }
 
   Future<void> _cargarCafes() async {
@@ -44,15 +58,15 @@ class _CafeScreenState extends State<CafeScreen> {
     try {
       final resultado = await _cafeService.obtenerCafes();
       if (!mounted) return;
-
       setState(() {
         _cafes = resultado;
+        _usandoRespaldo = _cafeService.usandoRespaldo;
         _cargando = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = e.toString().replaceFirst('Exception: ', '');
         _cargando = false;
       });
     }
@@ -60,103 +74,36 @@ class _CafeScreenState extends State<CafeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Los dos filtros se combinan: una cafetería debe cumplir ambos.
-    final visibles = _cafes
-        .where((c) => !_soloWifi || c.tieneWifi)
-        .where((c) => !_soloMejores || c.mejorCalificada)
-        .toList();
+    final Widget cuerpo;
+    if (_cargando) {
+      cuerpo = const EstadoCargando();
+    } else if (_error != null) {
+      cuerpo = EstadoError(mensaje: _error!, onReintentar: _cargarCafes);
+    } else {
+      cuerpo = ListaCafes(
+        cafes: _cafes,
+        usandoRespaldo: _usandoRespaldo,
+        onRefrescar: _cargarCafes,
+        // Sin setState: el ValueNotifier avisa solo a ContadorVisitas.
+        onVisitar: (_) => _visitas.value++,
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Cafes de Loja'),
+        title: const Text('Cafes de Loja'),
         actions: [
           Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Center(
-              child: Badge(
-                label: Text('$_visitas'),
-                child: Icon(Icons.place_outlined),
-              ),
-            ),
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(child: ContadorVisitas(visitas: _visitas)),
           ),
         ],
       ),
-      body: _construirCuerpo(visibles),
+      body: cuerpo,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _cargarCafes,
-        label: Text('Recargar API'),
-        icon: Icon(Icons.refresh),
-      ),
-    );
-  }
-
-  Widget _construirCabecera() {
-    final (promedio, conWifi) = resumen(_cafes);
-    return CabeceraResumen(
-      total: _cafes.length,
-      promedio: promedio,
-      conWifi: conWifi,
-      soloWifi: _soloWifi,
-      onToogleWifi: (val) => setState(() => _soloWifi = val),
-      soloMejores: _soloMejores,
-      onToogleMejores: (val) => setState(() => _soloMejores = val),
-    );
-  }
-
-  Widget _construirCuerpo(List<CafeModel> visibles) {
-    // Estado 1: cargando
-    if (_cargando) {
-      return EstadoCargando();
-    }
-    // Estado 2: Error
-    if (_error != null) {
-      return EstadoError(
-        mensaje: _error!.replaceFirst('Exception: ', ''),
-        onReintentar: _cargarCafes,
-      );
-    }
-    // Estado 3: Vacio (la cabecera sigue visible para poder cambiar filtros)
-    if (visibles.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _cargarCafes,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 96),
-          children: [
-            if (_cafeService.usandoRespaldo) const AvisoRespaldo(),
-            _construirCabecera(),
-            EstadoVacio(
-              etiquetaAccion: 'Quitar filtros',
-              onAccion: () => setState(() {
-                _soloWifi = false;
-                _soloMejores = false;
-              }),
-            ),
-          ],
-        ),
-      );
-    }
-    // Estado 4: los datos. La cabecera es el primer elemento de la lista
-    // para que todo haga scroll junto (sin desborde con letra grande).
-    final respaldo = _cafeService.usandoRespaldo;
-    final extra = respaldo ? 2 : 1;
-    return RefreshIndicator(
-      onRefresh: _cargarCafes,
-      child: ListView.builder(
-        padding: const EdgeInsets.only(bottom: 96),
-        itemCount: visibles.length + extra,
-        itemBuilder: (context, index) {
-          if (respaldo && index == 0) return const AvisoRespaldo();
-          if (index == extra - 1) return _construirCabecera();
-          final cafe = visibles[index - extra];
-          return TarjetaCafe(
-            cafe: cafe,
-            alVisitar: () {
-              setState(() {
-                _visitas++;
-              });
-            },
-          );
-        },
+        label: const Text('Recargar API'),
+        icon: const Icon(Icons.refresh),
       ),
     );
   }

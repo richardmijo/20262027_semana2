@@ -45,6 +45,9 @@ class CafeService {
     );
   }
 
+  /// Libera el cliente HTTP. Lo llama el State dueño del servicio en dispose.
+  void cerrar() => _dio.close();
+
   Future<List<CafeModel>> obtenerCafes() async {
     try {
       final reponse = await _dio.get(_coffeEndpoint);

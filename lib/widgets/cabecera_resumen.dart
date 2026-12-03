@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+/// Resumen y filtros. Es Stateless: recibe los valores de los switches como
+/// configuración y avisa los cambios al padre con callbacks (ValueChanged).
 class CabeceraResumen extends StatelessWidget {
   final int total;
   final double promedio;
   final int conWifi;
   final bool soloWifi;
-  final ValueChanged<bool> onToogleWifi;
+  final ValueChanged<bool> onCambiarWifi;
   final bool soloMejores;
-  final ValueChanged<bool> onToogleMejores;
+  final ValueChanged<bool> onCambiarMejores;
 
   const CabeceraResumen({
     super.key,
@@ -15,9 +17,9 @@ class CabeceraResumen extends StatelessWidget {
     required this.promedio,
     required this.conWifi,
     required this.soloWifi,
-    required this.onToogleWifi,
+    required this.onCambiarWifi,
     required this.soloMejores,
-    required this.onToogleMejores,
+    required this.onCambiarMejores,
   });
 
   @override
@@ -67,7 +69,7 @@ class CabeceraResumen extends StatelessWidget {
                 secondary: const Icon(Icons.wifi),
                 title: const Text('Solo con Wi-Fi'),
                 value: soloWifi,
-                onChanged: onToogleWifi,
+                onChanged: onCambiarWifi,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -75,7 +77,7 @@ class CabeceraResumen extends StatelessWidget {
                 title: const Text('Mejor calificadas'),
                 subtitle: const Text('4,5 o más'),
                 value: soloMejores,
-                onChanged: onToogleMejores,
+                onChanged: onCambiarMejores,
               ),
             ],
           ),

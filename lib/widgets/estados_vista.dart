@@ -10,16 +10,16 @@ class EstadoCargando extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
             Text(
               mensaje,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              style: const TextStyle(fontSize: 16, color: Colors.grey),
             ),
           ],
         ),
@@ -43,31 +43,31 @@ class EstadoError extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.cloud_off, size: 70, color: Colors.redAccent),
-            SizedBox(height: 16),
-            Text(
+            const Icon(Icons.cloud_off, size: 70, color: Colors.redAccent),
+            const SizedBox(height: 16),
+            const Text(
               '¡Ups! No pudimos obtener los cafes',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
 
             Text(
               mensaje,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.black54),
+              style: const TextStyle(color: Colors.black54),
             ),
 
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
 
             ElevatedButton.icon(
               onPressed: onReintentar,
-              label: Text('Reintentar conexión'),
-              icon: Icon(Icons.replay),
+              label: const Text('Reintentar conexión'),
+              icon: const Icon(Icons.replay),
             ),
           ],
         ),
